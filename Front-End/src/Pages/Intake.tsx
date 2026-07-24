@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { models } from "@/assets/models";
 import { InterviewerType } from "@/utils/types";
 import { ArrowLeft, Sparkles } from "lucide-react";
+import logo from "@/assets/logo.png";
 
 const quickRoles = [
   "Software Engineer",
@@ -86,7 +87,13 @@ function Intake(): JSX.Element {
     <div className="min-h-screen w-full bg-slate-50 text-slate-900">
       <div className="w-full border-b border-slate-200 bg-white px-6 md:px-10 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-indigo-600" />
+          
+          <img
+            src={logo}
+            alt="CareerCoach Logo"
+            className="w-7 h-7 object-contain"
+          />
+
           <span className="font-semibold tracking-tight">CareerCoach</span>
         </div>
         <Button
