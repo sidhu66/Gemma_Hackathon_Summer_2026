@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAppSelector, useAppDispatch } from "@/redux/store";
-import { popFromQueue} from "@/redux/features/audioQueueSlice"; //need to import the reducer
-import * as Sentry from '@sentry/react';
+import { popFromQueue} from "@/redux/features/audioQueueSlice";
 
 const useAudioQueue = (setKillSocket: React.Dispatch<React.SetStateAction<boolean>>) => {
     const {playChunkFlag, audioQueue} = useAppSelector(state => state.audioQueue);
@@ -9,33 +8,28 @@ const useAudioQueue = (setKillSocket: React.Dispatch<React.SetStateAction<boolea
     const dispatch = useAppDispatch();
     const [currentAudio, setCurrentAudio] = useState<HTMLAudioElement | null>(null);
 
+    const finishCurrent = () => {
+        dispatch(popFromQueue());
+        setCurrentAudio(null);
+    };
+
     const playNextAudio = () => {
         if (audioQueue.length > 0) {
             const nextAudioUrl = audioQueue[0];
             const audio = new Audio(nextAudioUrl.audio);
             
-            audio.addEventListener('ended', () => {
-                dispatch(popFromQueue());
-                setCurrentAudio(null);
-            });
+            audio.addEventListener('ended', finishCurrent);
             
-            // Add error handling for audio playback
             audio.addEventListener('error', (error) => {
-                Sentry.captureException(error, {
-                    tags: {
-                        component: 'useAudioQueue',
-                        action: 'audio-playback-error'
-                    },
-                    extra: {
-                        audioUrl: nextAudioUrl.audio,
-                        chunkNumber: nextAudioUrl.chunkNumber,
-                        queueLength: audioQueue.length
-                    }
-                });
+                console.error('Audio playback error:', error);
+                finishCurrent();
             });
     
             setCurrentAudio(audio);
-            audio.play();
+            audio.play().catch((error) => {
+                console.error('Audio play() failed:', error);
+                finishCurrent();
+            });
         }
     };
 
@@ -44,16 +38,6 @@ const useAudioQueue = (setKillSocket: React.Dispatch<React.SetStateAction<boolea
         if (audioQueue.length === 0 && currentAudio === null && currentSpeaker.speaker == "Gemini") {
             const textToCheckEnd = currentSpeaker.text.toLowerCase().replace(/ /g, "");
             if (textToCheckEnd.includes("haveagreatday") || textToCheckEnd.includes("haveagoodday") || textToCheckEnd.includes("haveawonderfulday")) {
-                // Track interview completion
-                Sentry.addBreadcrumb({
-                    message: 'Interview completed - ending session',
-                    category: 'interview',
-                    level: 'info',
-                    data: { 
-                        speaker: currentSpeaker.speaker,
-                        textLength: currentSpeaker.text.length 
-                    }
-                });
                 setKillSocket(true);
             }
         }

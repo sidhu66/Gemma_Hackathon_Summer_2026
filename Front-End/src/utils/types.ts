@@ -37,6 +37,7 @@ type audioQueueState = {
     audioQueue: audioDataFromTTS[],
     prevChunkNumber: number,
     playChunkFlag: boolean,
+    skippedChunks: number[],
 }
 
 type ChatLogState = {
@@ -77,9 +78,13 @@ type AiCircleProps = {
     currentSpeaker: Speaker
 }
 
-type ChatLogProps = {interviewer: InterviewerType | undefined, 
-    isConnected: boolean, 
-    handleRecord: () => void
+type ChatLogProps = {
+    interviewer: InterviewerType | undefined,
+    isConnected: boolean,
+    handleRecord: () => void,
+    onDoneSpeaking: () => void,
+    canSubmitAnswer: boolean,
+    micPaused: boolean,
 }
 
 type StarCategory = {
@@ -89,18 +94,24 @@ type StarCategory = {
 }
 
 type StarFeedback = {
-    situation: StarCategory,
-    task: StarCategory,
-    action: StarCategory,
-    result: StarCategory
+    situation?: StarCategory,
+    task?: StarCategory,
+    action?: StarCategory,
+    result?: StarCategory
+}
+
+type FeedbackSection = {
+    title: string,
+    content: string
 }
 
 type FeedbackData = {
     grade: number,
-    summary: string,
-    star: StarFeedback,
-    mockAnswer: string,
-    suggestions: string[]
+    summary: string | Record<string, unknown>,
+    star?: StarFeedback,
+    mockAnswer?: string | Record<string, unknown>,
+    suggestions?: string[] | string,
+    sections?: FeedbackSection[]
 }
 
 type interviewContent = {

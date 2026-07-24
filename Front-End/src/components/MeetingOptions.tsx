@@ -1,6 +1,4 @@
-import { RxCross2 } from "react-icons/rx";
-import { FaMicrophone, FaMicrophoneSlash, FaPlay } from "react-icons/fa";
-import { BsCameraVideoFill, BsCameraVideoOffFill} from "react-icons/bs";
+import { Mic, MicOff, Video as VideoIcon, VideoOff, X, Play } from "lucide-react";
 import { Button } from "./ui/button";
 import { Speaker } from "@/utils/types";
 
@@ -15,26 +13,40 @@ type MeetingOptionsProps = {
     currentSpeaker: Speaker
 }
 
-
-const MeetingOptions = ({isConnected, handleRecord, stopVideo, startVideo, isVideoOn, isRecording, toggleMute, currentSpeaker}: MeetingOptionsProps) =>{
-    const handleOnClick = () =>{
-        if(currentSpeaker.speaker != "Gemini"){
+const MeetingOptions = ({ isConnected, handleRecord, stopVideo, startVideo, isVideoOn, isRecording, toggleMute, currentSpeaker }: MeetingOptionsProps) => {
+    const handleOnClick = () => {
+        if (currentSpeaker.speaker != "Gemini") {
             toggleMute();
         }
     }
-    return(
-        <div className="col-span-2 flex items-center justify-center border-t-[4px] border-[#7879F1]">
-            <div className="w-[300px] h-[70%] flex items-center justify-evenly">
-                <Button variant="outline" size="icon" className="rounded-full w-14 h-14" onClick={handleOnClick}>
-                    {isRecording ? <FaMicrophone className="rounded-full scale-[2.2] text-white"/> : <FaMicrophoneSlash className="rounded-full scale-[2.7] text-white"/>}
+    return (
+        <div className="col-span-2 flex items-center justify-center border-t border-[var(--mm-ink-line)] pt-4">
+            <div className="w-[280px] h-[70%] flex items-center justify-evenly">
+                <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-full w-14 h-14 bg-[var(--mm-ink-soft)] border-[var(--mm-ink-line)] hover:border-[var(--mm-signal)]"
+                    onClick={handleOnClick}
+                >
+                    {isRecording ? <Mic className="w-5 h-5 text-[var(--mm-paper)]" /> : <MicOff className="w-5 h-5 text-[var(--mm-slate)]" />}
                 </Button>
-                
-                <Button variant="outline" size="icon" className="rounded-full w-14 h-14 border-[#7879F1] border-2 hover:bg-[#7879F1] text-white hover:text-black" onClick={handleRecord}>
-                    {isConnected ? <RxCross2 className="rounded-full scale-[3.2]"/> : <FaPlay className="scale-[2]"/>}
+
+                <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-full w-16 h-16 border-2 border-[var(--mm-signal)] bg-transparent hover:bg-[var(--mm-signal)] text-[var(--mm-signal)] hover:text-white transition-colors"
+                    onClick={handleRecord}
+                >
+                    {isConnected ? <X className="w-6 h-6" /> : <Play className="w-5 h-5" />}
                 </Button>
-                
-                <Button variant="outline" size="icon" className="rounded-full w-14 h-14" onClick={isVideoOn ? stopVideo : startVideo}>
-                    {isVideoOn ?  <BsCameraVideoFill className="scale-[2] text-white"/> : <BsCameraVideoOffFill className="scale-[2] text-white"/>}
+
+                <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-full w-14 h-14 bg-[var(--mm-ink-soft)] border-[var(--mm-ink-line)] hover:border-[var(--mm-signal)]"
+                    onClick={isVideoOn ? stopVideo : startVideo}
+                >
+                    {isVideoOn ? <VideoIcon className="w-5 h-5 text-[var(--mm-paper)]" /> : <VideoOff className="w-5 h-5 text-[var(--mm-slate)]" />}
                 </Button>
             </div>
         </div>

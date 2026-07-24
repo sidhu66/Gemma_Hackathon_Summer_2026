@@ -2,154 +2,262 @@ import { useAppSelector } from "@/redux/store";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Graph } from "../components/Graph";
-import { Area } from "../components/Area";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import api from "@/lib/axios";
 import { LogoutHook, useLogout } from "@/hooks/useLogout";
-import * as Sentry from '@sentry/react';
 import { Speaker, FeedbackData } from "@/utils/types";
 import ChatToView from "@/components/ChatToView";
 import FeedbackCarousel from "@/components/FeedbackCarousel";
-import InterviewSearch from "@/components/InterviewSearch";
-
-
-type RecentInterview = {
-    id: number;
-    institution: string;
-    typeofinterview: string;
-    score: number;
-    interview_date: string;
-};
+import InterviewSidebar, { SidebarInterview } from "@/components/InterviewSidebar";
+import {
+    Plus,
+    LogOut,
+    Trophy,
+    Flame,
+    TrendingUp,
+    ListChecks,
+    PanelLeft,
+} from "lucide-react";
 
 type RecentInterviewResponse = {
-    recentInterviews: RecentInterview[];
+    recentInterviews: SidebarInterview[];
     latestInterview: {
         chat: string;
         feedback: string | null;
     } | null;
 };
 
+/** Consecutive-day practice streak, counting back from the most recent session. */
+const computeStreak = (interviews: SidebarInterview[]): number => {
+    if (!interviews.length) return 0;
+    const oneDay = 86400000;
+    const dayTimestamps = Array.from(
+        new Set(interviews.map((i) => new Date(i.interview_date).toDateString())),
+    )
+        .map((d) => new Date(d).getTime())
+        .sort((a, b) => b - a);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diffFromToday = Math.round((today.getTime() - dayTimestamps[0]) / oneDay);
+    if (diffFromToday > 1) return 0;
+
+    let streak = 1;
+    for (let i = 1; i < dayTimestamps.length; i++) {
+        const diff = Math.round((dayTimestamps[i - 1] - dayTimestamps[i]) / oneDay);
+        if (diff === 1) streak++;
+        else break;
+    }
+    return streak;
+};
+
 const Home = () => {
     const user = useAppSelector((state) => state.user.user);
     const navigate = useNavigate();
-    const {logout}: LogoutHook = useLogout();
-    const [recentInterviews, setRecentInterviews] = useState<RecentInterview[]>([]);
+    const { logout }: LogoutHook = useLogout();
+    const [recentInterviews, setRecentInterviews] = useState<SidebarInterview[]>([]);
     const [latestInterviewChat, setLatestInterviewChat] = useState<Speaker[]>([]);
     const [latestFeedback, setLatestFeedback] = useState<FeedbackData | null>(null);
-    const [selectedLabel, setSelectedLabel] = useState<string>("Latest Interview");
+    const [selectedLabel, setSelectedLabel] = useState<string>("Latest interview");
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(true);
 
     if (!user) {
-        navigate('/login');
+        navigate("/login");
     }
 
-    const fetchInterviewData = async () =>{
-        // Create a custom span for the interview data fetch
-        await Sentry.startSpan({
-            name: 'interview.fetchRecent',
-            op: 'db.query',
-            attributes: {
-                'component': 'frontend-interview',
-                'endpoint': '/api/interview/getRecentInterview'
+    const fetchInterviewData = async () => {
+        try {
+            const response = await api.get<RecentInterviewResponse>("/api/interview/getRecentInterview");
+            const interviews = response.data.recentInterviews;
+            setRecentInterviews(interviews);
+            setLatestInterviewChat(response.data.latestInterview ? JSON.parse(response.data.latestInterview.chat) : []);
+            setLatestFeedback(response.data.latestInterview?.feedback ? JSON.parse(response.data.latestInterview.feedback) : null);
+            if (interviews.length > 0) {
+                setSelectedId(interviews[0].id);
+                setSelectedLabel(`${interviews[0].institution} — ${interviews[0].typeofinterview}`);
+            } else {
+                setSelectedId(null);
+                setSelectedLabel("Latest interview");
             }
-        }, async () => {
-            try{
-                const response = await api.get<RecentInterviewResponse>("/api/interview/getRecentInterview");
-                setRecentInterviews(response.data.recentInterviews);
-                setLatestInterviewChat(response.data.latestInterview ? JSON.parse(response.data.latestInterview.chat) : []);
-                setLatestFeedback(response.data.latestInterview?.feedback ? JSON.parse(response.data.latestInterview.feedback) : null);
-                setSelectedLabel("Latest Interview");
-            }catch(err){
-                console.log(err);
-                // Capture the error in Sentry with additional context
-                Sentry.captureException(err, {
-                    tags: {
-                        component: 'Home',
-                        action: 'fetchInterviewData'
-                    },
-                    extra: {
-                        userId: user?.email,
-                        endpoint: '/api/interview/getRecentInterview'
-                    }
-                });
-            }
-        });
-    }
+        } catch (err) {
+            console.log(err);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-    const onSelectInterview = async (interview: { id: number; institution: string; typeofinterview: string }) => {
+    const onSelectInterview = async (interview: SidebarInterview) => {
+        setSelectedId(interview.id);
+        setSelectedLabel(`${interview.institution} — ${interview.typeofinterview}`);
         try {
             const response = await api.get<{ interview: { chat: string; feedback: string | null } | null }>(
-                `/api/interview/interviewDetail/${interview.id}`
+                `/api/interview/interviewDetail/${interview.id}`,
             );
             const data = response.data.interview;
             setLatestInterviewChat(data ? JSON.parse(data.chat) : []);
             setLatestFeedback(data?.feedback ? JSON.parse(data.feedback) : null);
-            setSelectedLabel(`${interview.institution} — ${interview.typeofinterview}`);
         } catch (err) {
             console.log(err);
         }
     };
 
     useEffect(() => {
-        fetchInterviewData()
+        fetchInterviewData();
     }, []);
 
+    const stats = useMemo(() => {
+        const scores = recentInterviews.map((i) => i.score).filter((s) => typeof s === "number");
+        const total = recentInterviews.length;
+        const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+        const best = scores.length ? Math.max(...scores) : null;
+        const streak = computeStreak(recentInterviews);
+        return { total, average, best, streak };
+    }, [recentInterviews]);
+
+    const statCards = [
+        { label: "Sessions completed", value: stats.total || "—", icon: ListChecks },
+        { label: "Average score", value: stats.average !== null ? stats.average.toFixed(1) : "—", icon: TrendingUp },
+        { label: "Best score", value: stats.best !== null ? stats.best : "—", icon: Trophy },
+        { label: "Day streak", value: stats.streak, icon: Flame },
+    ];
+
     return (
-        <div className="flex justify-between items-start font-poppins">
-            <div className="w-full h-full p-4 flex flex-col bg-night">
-                {/* Top Section */}
-                <div className="w-full text-white mb-6 text-left pl-20 flex justify-between items-center p-4">
-                    <h2 className="text-2xl font-bold">Welcome Back {user?.email} 👋 </h2>
-                    <div className="flex flex-row justify-start gap-4">
-                        <Button className="shadow-2xl shadow-indigo-500/50" variant="outline" onClick={() => navigate("/intake")}>
-                            Begin Interview
+        <div className="min-h-screen w-full bg-slate-50 text-slate-900 flex flex-col">
+            <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/80 backdrop-blur">
+                <div className="px-4 sm:px-6 py-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <Button
+                            variant="ghost"
+                            className="rounded-lg h-10 w-10 p-0 text-slate-500 hover:text-slate-900 lg:hidden"
+                            onClick={() => setSidebarOpen((open) => !open)}
+                            aria-label="Toggle interview sidebar"
+                        >
+                            <PanelLeft className="w-4 h-4" />
                         </Button>
-                        <Button className="shadow-2xl shadow-indigo-500/50 mr-12" variant="outline" onClick={() => logout()}>
-                            Log out
-                        </Button>
-                    </div>
-                    
-                </div>
-
-                {/* Cards Section */}
-                <div className="flex lg:flex-row flex-col-reverse gap-8 w-full items-center justify-between mt-4">
-                    <div className="flex flex-wrap flex-row justify-evenly gap-10 w-3/4 mb-10">
-                        {/* Card 1 */}
-                        <div className="w-full lg:w-[45%] max-w-[400px] p-4 bg-darkGray rounded-3xl drop-shadow-2xl h-[300px] border-2">
-                            <h3 className="font-bold text-white">Recent Performance</h3>
-                            <p className="text-white text-sm">Scored from 1-10</p>
-                            <Graph interviews={recentInterviews} />
-                        </div>
-                        {/* Card 2 */}
-                        <div className="w-full lg:w-[45%] max-w-[400px] p-4 bg-darkGray rounded-3xl drop-shadow-2xl h-[300px] border-2">
-                            <h3 className="font-bold text-white">Average Performance</h3>
-                            <p className="text-white text-sm">Scale from 1-10</p>
-                            <Area interviews={recentInterviews} />
-                        </div>
-                        {/* Latest Feedback */}
-                        <div className="w-full lg:w-[95%] p-4 bg-darkGray rounded-3xl drop-shadow-2xl border-2">
-                            <h3 className="font-bold text-white">{selectedLabel} Feedback</h3>
-                            <FeedbackCarousel feedback={latestFeedback} />
+                        <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-lg bg-indigo-600" />
+                            <span className="font-semibold tracking-tight text-slate-900">CareerCoach</span>
                         </div>
                     </div>
-                    <div className="w-3/4 lg:w-1/3 flex flex-col gap-10 mb-10">
-                        <div className="relative z-50 p-4 bg-darkGray rounded-3xl drop-shadow-2xl border-2 overflow-visible">
-                            <h3 className="font-bold text-white mb-2">Search Interviews</h3>
-                            <InterviewSearch onSelect={onSelectInterview} />
-                        </div>
-                        <div className="relative z-10 p-4 bg-darkGray rounded-3xl drop-shadow-2xl border-2 h-fit max-h-[500px]">
-                            <h3 className="font-bold text-white">Interview Chat Log</h3>
-                            <ChatToView interviewer={undefined} chatLog={latestInterviewChat} />
-                        </div>
+                    <div className="flex items-center gap-3">
+                        <span className="hidden sm:inline text-sm text-slate-500">{user?.email}</span>
+                        <Button
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-10 px-4 gap-2"
+                            onClick={() => navigate("/intake")}
+                        >
+                            <Plus className="w-4 h-4" />
+                            New interview
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            className="rounded-lg h-10 w-10 p-0 text-slate-500 hover:text-slate-900"
+                            onClick={() => logout()}
+                            aria-label="Log out"
+                        >
+                            <LogOut className="w-4 h-4" />
+                        </Button>
                     </div>
                 </div>
+            </header>
 
-                
-                
+            <div className="flex-1 flex min-h-0">
+                {/* Desktop sidebar */}
+                <div className="hidden lg:block w-80 shrink-0 sticky top-[73px] h-[calc(100vh-73px)]">
+                    <InterviewSidebar
+                        interviews={recentInterviews}
+                        selectedId={selectedId}
+                        onSelect={onSelectInterview}
+                        loading={loading}
+                    />
+                </div>
+
+                {/* Mobile sidebar drawer */}
+                {sidebarOpen && (
+                    <div className="lg:hidden fixed inset-0 z-30 flex">
+                        <div
+                            className="absolute inset-0 bg-slate-900/40"
+                            onClick={() => setSidebarOpen(false)}
+                        />
+                        <div className="relative w-80 max-w-[85vw] h-full shadow-xl">
+                            <InterviewSidebar
+                                interviews={recentInterviews}
+                                selectedId={selectedId}
+                                onSelect={(interview) => {
+                                    onSelectInterview(interview);
+                                    setSidebarOpen(false);
+                                }}
+                                loading={loading}
+                            />
+                        </div>
+                    </div>
+                )}
+
+                <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 lg:px-10 py-8">
+                    <div className="w-full max-w-7xl mx-auto">
+                        <div className="mb-8">
+                            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-slate-900">Welcome back</h1>
+                            <p className="text-slate-500 mt-1">Here's how your practice is going.</p>
+                        </div>
+
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                            {statCards.map(({ label, value, icon: Icon }) => (
+                                <div key={label} className="bg-white rounded-2xl border border-slate-200 p-5">
+                                    <div className="w-9 h-9 rounded-lg bg-indigo-50 flex items-center justify-center mb-3">
+                                        <Icon className="w-4 h-4 text-indigo-600" />
+                                    </div>
+                                    <p className="text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+                                    <p className="text-sm text-slate-500 mt-0.5">{label}</p>
+                                </div>
+                            ))}
+                        </div>
+
+                        {!loading && recentInterviews.length === 0 ? (
+                            <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+                                <div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center mx-auto mb-4">
+                                    <Plus className="w-5 h-5 text-indigo-600" />
+                                </div>
+                                <h2 className="text-lg font-semibold text-slate-900">Run your first mock interview</h2>
+                                <p className="text-slate-500 mt-1 max-w-sm mx-auto">
+                                    Tell us the role and company, and we'll run a live practice session and score it against STAR.
+                                </p>
+                                <Button
+                                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-10 px-5 mt-6"
+                                    onClick={() => navigate("/intake")}
+                                >
+                                    Start now
+                                </Button>
+                            </div>
+                        ) : (
+                            <div className="flex flex-col gap-6">
+                                <div className="bg-white rounded-2xl border border-slate-200 p-6">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h2 className="text-lg font-semibold text-slate-900">Performance over time</h2>
+                                        <span className="text-xs text-slate-400 font-mono uppercase tracking-wide">Scored 1–10</span>
+                                    </div>
+                                    <Graph interviews={recentInterviews} />
+                                </div>
+
+                                <div className="bg-white rounded-2xl border border-slate-200 p-6">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h2 className="text-lg font-semibold text-slate-900">{selectedLabel}</h2>
+                                        <span className="text-xs text-slate-400 font-mono uppercase tracking-wide">Debrief</span>
+                                    </div>
+                                    <FeedbackCarousel feedback={latestFeedback} />
+                                </div>
+
+                                <div className="bg-white rounded-2xl border border-slate-200 p-6">
+                                    <h2 className="text-lg font-semibold text-slate-900 mb-4">Transcript</h2>
+                                    <ChatToView interviewer={undefined} chatLog={latestInterviewChat} />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </main>
             </div>
         </div>
-
-
-    )
-}
+    );
+};
 
 export default Home;

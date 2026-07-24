@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import api from "@/lib/axios";
 import debounce from "lodash/debounce";
 
-type SearchResult = {
+export type SidebarInterview = {
     id: number;
     institution: string;
     typeofinterview: string;
@@ -13,16 +13,16 @@ type SearchResult = {
 };
 
 type InterviewSearchProps = {
-    onSelect: (interview: SearchResult) => void;
+    onSelect: (interview: SidebarInterview) => void;
 };
 
 const InterviewSearch = ({ onSelect }: InterviewSearchProps) => {
     const [query, setQuery] = useState("");
-    const [results, setResults] = useState<SearchResult[]>([]);
+    const [results, setResults] = useState<SidebarInterview[]>([]);
 
     const fetchInterviews = async (searchQuery: string) => {
         try {
-            const response = await api.get<{ results: SearchResult[] }>(
+            const response = await api.get<{ results: SidebarInterview[] }>(
                 `/api/interview/searchInterviews?q=${encodeURIComponent(searchQuery)}`
             );
             setResults(response.data.results);
@@ -50,8 +50,8 @@ const InterviewSearch = ({ onSelect }: InterviewSearchProps) => {
         };
     }, [query, debouncedFetchInterviews]);
 
-    const handleSelect = (interview: SearchResult) => {
-        setQuery(interview.institution);
+    const handleSelect = (interview: SidebarInterview) => {
+        setQuery("");
         setResults([]);
         onSelect(interview);
     };
@@ -67,32 +67,33 @@ const InterviewSearch = ({ onSelect }: InterviewSearchProps) => {
     return (
         <div className="relative w-full">
             <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <Input
-                    placeholder="Search by company name..."
+                    placeholder="Search by company…"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    className="pl-9 bg-[#0b1220] border-gray-600 text-white placeholder:text-gray-400 focus-visible:ring-indigo-500"
+                    className="pl-9 bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 rounded-lg h-10 focus-visible:ring-indigo-500"
                 />
             </div>
 
             {results.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 bg-[#0b1220] border border-gray-600 rounded-xl shadow-2xl overflow-hidden max-h-[240px] overflow-y-auto">
+                <div className="absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden max-h-[240px] overflow-y-auto">
                     {results.map((interview) => (
                         <div
                             key={interview.id}
                             onClick={() => handleSelect(interview)}
-                            className="w-full px-4 py-3 text-left bg-[#0b1220] hover:bg-indigo-600/30 transition-colors border-b border-gray-700/50 last:border-b-0 cursor-pointer"
+                            className="w-full px-4 py-3 text-left hover:bg-slate-50 transition-colors border-b border-slate-100 last:border-b-0 cursor-pointer"
                         >
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <p className="text-white text-sm font-medium">{interview.institution}</p>
-                                    <p className="text-gray-400 text-xs">{interview.typeofinterview} &middot; {formatDate(interview.interview_date)}</p>
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="text-slate-900 text-sm font-medium truncate">{interview.institution}</p>
+                                    <p className="text-slate-500 text-xs truncate">
+                                        {interview.typeofinterview} · {formatDate(interview.interview_date)}
+                                    </p>
                                 </div>
-                                <div className="flex items-center gap-1">
-                                    <span className="text-indigo-300 text-sm font-semibold">{interview.score}</span>
-                                    <span className="text-gray-500 text-xs">/10</span>
-                                </div>
+                                <span className="text-indigo-600 text-sm font-semibold font-mono shrink-0">
+                                    {interview.score}/10
+                                </span>
                             </div>
                         </div>
                     ))}

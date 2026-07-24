@@ -1,47 +1,154 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+/*
+  Token system
+  ------------
+  Default (:root) is the light "clean SaaS" theme used across the whole
+  app. `.mm-call` is a scoped override applied only to the Meeting screen,
+  which stays a dark, immersive call UI (like a video-call app). Because
+  every component reads these as CSS variables, nesting a component inside
+  `.mm-call` automatically flips it dark — no per-component color edits
+  needed.
+*/
+:root {
+  --mm-ink: #ffffff;
+  --mm-ink-soft: #f8fafc;
+  --mm-ink-line: #e2e8f0;
+  --mm-paper: #0f172a;
+  --mm-paper-dim: #64748b;
+  --mm-signal: #4f46e5;
+  --mm-signal-dim: #eef2ff;
+  --mm-teal: #059669;
+  --mm-teal-dim: #ecfdf5;
+  --mm-slate: #64748b;
+  --mm-red: #dc2626;
+
+  --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* Dark scope for the live-call screen only */
+.mm-call {
+  --mm-ink: #0b0f19;
+  --mm-ink-soft: #161b28;
+  --mm-ink-line: rgba(255, 255, 255, 0.1);
+  --mm-paper: #f8fafc;
+  --mm-paper-dim: #cbd5e1;
+  --mm-signal: #818cf8;
+  --mm-signal-dim: rgba(129, 140, 248, 0.16);
+  --mm-teal: #34d399;
+  --mm-teal-dim: rgba(52, 211, 153, 0.16);
+  --mm-slate: #94a3b8;
+  --mm-red: #f87171;
+}
+
 #root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+  width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
-
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
+body {
+  background: var(--mm-ink);
+  color: var(--mm-paper);
+  font-family: var(--font-body);
 }
 
 .hide-scrollbar {
-  -ms-overflow-style: none; /* IE and Edge */
-  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---- CareerCoach signature system ---- */
+
+.mm-font-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.mm-font-mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.mm-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mm-signal);
+}
+
+.mm-panel {
+  background: var(--mm-ink);
+  border: 1px solid var(--mm-ink-line);
+  border-radius: 1rem;
+}
+
+.mm-tape {
+  border-top: 1px dashed var(--mm-ink-line);
+}
+
+/* Waveform bars — the recurring signature motif. Kept as a real, used
+   accent (nav logo, hero, call screen), just restrained rather than
+   sprinkled everywhere. */
+.mm-waveform {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.mm-waveform-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+@keyframes mm-wave {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.mm-waveform-live .mm-waveform-bar {
+  animation: mm-wave 1.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-waveform-live .mm-waveform-bar {
+    animation: none;
+  }
+}
+
+.mm-btn-primary {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.875rem;
+  background: var(--mm-signal);
+  color: white;
+  border: 1px solid var(--mm-signal);
+  border-radius: 0.5rem;
+  transition: background 150ms ease, opacity 150ms ease;
+}
+.mm-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.mm-btn-ghost {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.875rem;
+  background: transparent;
+  color: var(--mm-paper);
+  border: 1px solid var(--mm-ink-line);
+  border-radius: 0.5rem;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.mm-btn-ghost:hover {
+  border-color: var(--mm-signal);
+  color: var(--mm-signal);
 }

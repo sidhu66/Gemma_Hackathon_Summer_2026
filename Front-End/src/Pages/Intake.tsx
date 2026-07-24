@@ -1,13 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { AlertDestructive } from "@/components/ui/AlertDestructive";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@radix-ui/react-label";
 import {
@@ -22,42 +14,39 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { models } from "@/assets/models";
 import { InterviewerType } from "@/utils/types";
+import { ArrowLeft, Sparkles } from "lucide-react";
+
+const quickRoles = [
+  "Software Engineer",
+  "Product Manager",
+  "Data Analyst",
+  "Sales Representative",
+  "Marketing Manager",
+];
 
 function Intake(): JSX.Element {
-  const [page, setPage] = useState(1);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [jobType, setJobType] = useState("");
   const [position, setPosition] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [jobDescription, setJobDescription] = useState("");
-  const [interviewer, setInterviewer] = useState<InterviewerType | null>(null); // Store both model and name
+  const [interviewer, setInterviewer] = useState<InterviewerType | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
-  const validatePage1 = () => {
-    if (!firstName || !lastName || !jobType || !position) {
-      setError("Please fill out all fields on this page.");
+  const validate = () => {
+    if (!firstName || !lastName || !jobType || !position || !companyName || !jobDescription || !interviewer) {
+      setError("Please fill out every field before starting.");
       return false;
     }
     setError(null);
     return true;
   };
-
-  const validatePage2 = () => {
-    if (!interviewer || !companyName || !jobDescription) {
-      setError("Please fill out all fields on this page.");
-      return false;
-    }
-    setError(null);
-    return true;
-  };
-
-  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    if (!validatePage2() || submitting) return;
-
+    if (!validate() || submitting) return;
     try {
       setSubmitting(true);
       navigate("/meeting", {
@@ -68,12 +57,12 @@ function Intake(): JSX.Element {
           position,
           companyName,
           jobDescription,
-          interviewer, // Contains both model and name
+          interviewer,
           fromIntake: true,
         },
       });
-    } catch (error) {
-      console.error("Error starting interview:", error);
+    } catch (err) {
+      console.error("Error starting interview:", err);
       setError("Could not continue to the interview. Please try again.");
     } finally {
       setSubmitting(false);
@@ -82,187 +71,159 @@ function Intake(): JSX.Element {
 
   const handleValueChange = (value: string) => {
     const selectedModel = models.find((model) => model.model === value);
-    if (selectedModel) {
-      setInterviewer(selectedModel);
-    }
+    if (selectedModel) setInterviewer(selectedModel);
   };
 
+  const applyQuickRole = (role: string) => {
+    setPosition(role);
+    if (!jobType) setJobType("full-time");
+  };
+
+  const fieldStyle = "border-slate-300 focus-visible:ring-1 focus-visible:ring-indigo-500 focus-visible:ring-offset-0 rounded-lg h-11";
+  const labelStyle = "text-sm font-medium text-slate-700";
+
   return (
-    <>
-      <div className="w-full text-white text-left pl-40 flex justify-between items-center h-24 p-8">
-        <h2 className="text-2xl font-bold">Specialize Your Interview 💫</h2>
+    <div className="min-h-screen w-full bg-slate-50 text-slate-900">
+      <div className="w-full border-b border-slate-200 bg-white px-6 md:px-10 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-indigo-600" />
+          <span className="font-semibold tracking-tight">CareerCoach</span>
+        </div>
         <Button
-          className="shadow-2xl shadow-indigo-500/50 mr-12"
-          variant="outline"
+          variant="ghost"
+          className="gap-2 text-slate-500 hover:text-slate-900"
           onClick={() => navigate("/home")}
         >
-          Back To Home
+          <ArrowLeft className="w-4 h-4" />
+          Back to dashboard
         </Button>
       </div>
-      <div className="flex flex-col items-center justify-start w-full">
-        <Card className="lg:w-[600px] p-6 pb-0">
-          {/* Progress Indicator */}
-          <div className="flex space-x-3 mb-4 w-full items-center justify-center">
-            <div
-              className={`h-3 w-3 rounded-full ${page === 1 ? "bg-indigo-500/50" : "bg-gray-300"}`}
-            ></div>
-            <div
-              className={`h-3 w-3 rounded-full ${page === 2 ? "bg-indigo-500/50" : "bg-gray-300"}`}
-            ></div>
+
+      <div className="max-w-5xl mx-auto px-6 md:px-10 py-12 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
+        <main className="bg-white rounded-2xl border border-slate-200 p-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Set up your mock interview</h1>
+          <p className="text-slate-500 mt-1 mb-8">One page, then straight into the call.</p>
+
+          {/* Quick role chips */}
+          <div className="mb-8">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-2">Quick fill</p>
+            <div className="flex flex-wrap gap-2">
+              {quickRoles.map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => applyQuickRole(role)}
+                  className={`text-sm px-3 py-1.5 rounded-full border transition-colors ${
+                    position === role
+                      ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                      : "border-slate-200 text-slate-600 hover:border-slate-300"
+                  }`}
+                >
+                  {role}
+                </button>
+              ))}
+            </div>
           </div>
-          {page === 1 && (
-            <>
-              <CardHeader>
-                <CardTitle>Job Information Form</CardTitle>
-                <CardDescription>
-                  Please provide your details below to help us specialize your
-                  interview
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4">
-                  {/* First Name and Last Name */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1">
-                      <Label htmlFor="first-name">First Name</Label>
-                      <Input
-                        id="first-name"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        maxLength={50}
-                        placeholder="John"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <Label htmlFor="last-name">Last Name</Label>
-                      <Input
-                        id="last-name"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        maxLength={50}
-                        placeholder="Doe"
-                      />
-                    </div>
-                  </div>
-                  {/* Job Type */}
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="job-type">Job Type</Label>
-                    <Select value={jobType} onValueChange={setJobType}>
-                      <SelectTrigger id="job-type">
-                        <SelectValue placeholder="Select a job type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="full-time">Full-Time</SelectItem>
-                        <SelectItem value="part-time">Part-Time</SelectItem>
-                        <SelectItem value="internship">Internship</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {/* Position */}
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="position">Job Position</Label>
-                    <Input
-                      id="position"
-                      value={position}
-                      onChange={(e) => setPosition(e.target.value)}
-                      maxLength={100}
-                      placeholder="e.g., Software Engineer"
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </>
-          )}
 
-          {page === 2 && (
-            <>
-              <CardHeader>
-                <CardTitle>Job Details</CardTitle>
-                <CardDescription>
-                  Provide the company name and describe the job position
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-4">
-                  {/* Company Name */}
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="company-name">Company Name</Label>
-                    <Input
-                      id="company-name"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      maxLength={100}
-                      placeholder="e.g., Google"
-                    />
-                  </div>
-                  {/* Job Description */}
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="job-description">Job Description</Label>
-                    <Textarea
-                      id="job-description"
-                      value={jobDescription}
-                      onChange={(e) => setJobDescription(e.target.value)}
-                      maxLength={600}
-                      placeholder="Briefly describe the job (max 600 characters)."
-                      className="resize-none"
-                    />
-                    <p className="text-right text-sm text-gray-500">
-                      {jobDescription.length}/600
-                    </p>
-                  </div>
-                  {/* Interviewer Selection */}
-                  <div className="flex flex-col gap-1">
-                    <Label htmlFor="interviewer">Interviewer Name</Label>
-                    <Select
-                      value={interviewer?.model || ""}
-                      onValueChange={(value) => handleValueChange(value)}
-                    >
-                      <SelectTrigger id="interviewer">
-                        <SelectValue placeholder="Select an interviewer" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {models.map((model) => (
-                          <SelectItem key={model.model} value={model.model}>
-                            {model.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </CardContent>
-            </>
-          )}
+          <div className="grid sm:grid-cols-2 gap-x-6 gap-y-6">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="first-name" className={labelStyle}>First name</Label>
+              <Input id="first-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={50} placeholder="John" className={fieldStyle} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="last-name" className={labelStyle}>Last name</Label>
+              <Input id="last-name" value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={50} placeholder="Doe" className={fieldStyle} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="job-type" className={labelStyle}>Job type</Label>
+              <Select value={jobType} onValueChange={setJobType}>
+                <SelectTrigger id="job-type" className={fieldStyle}>
+                  <SelectValue placeholder="Select a job type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="full-time">Full-Time</SelectItem>
+                  <SelectItem value="part-time">Part-Time</SelectItem>
+                  <SelectItem value="internship">Internship</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="position" className={labelStyle}>Job position</Label>
+              <Input id="position" value={position} onChange={(e) => setPosition(e.target.value)} maxLength={100} placeholder="e.g., Software Engineer" className={fieldStyle} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="company-name" className={labelStyle}>Company name</Label>
+              <Input id="company-name" value={companyName} onChange={(e) => setCompanyName(e.target.value)} maxLength={100} placeholder="e.g., Google" className={fieldStyle} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="interviewer" className={labelStyle}>Interviewer</Label>
+              <Select value={interviewer?.model || ""} onValueChange={handleValueChange}>
+                <SelectTrigger id="interviewer" className={fieldStyle}>
+                  <SelectValue placeholder="Select an interviewer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {models.map((model) => (
+                    <SelectItem key={model.model} value={model.model}>{model.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="job-description" className={labelStyle}>Job description</Label>
+              <Textarea
+                id="job-description"
+                value={jobDescription}
+                onChange={(e) => setJobDescription(e.target.value)}
+                maxLength={600}
+                placeholder="Paste the job description, or briefly describe the role (max 600 characters)."
+                className="resize-none border-slate-300 focus-visible:ring-1 focus-visible:ring-indigo-500 focus-visible:ring-offset-0 rounded-lg min-h-[120px]"
+              />
+              <p className="text-right text-xs text-slate-400">{jobDescription.length}/600</p>
+            </div>
+          </div>
 
-          <CardFooter className="flex justify-between">
-            {page > 1 && (
-              <Button variant="outline" onClick={() => setPage(page - 1)}>
-                Back
-              </Button>
-            )}
-            {page < 2 ? (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (validatePage1()) setPage(page + 1);
-                }}
-              >
-                Next
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                onClick={handleSubmit}
-                disabled={submitting}
-              >
-                {submitting ? "Submitting..." : "Submit Information"}
-              </Button>
-            )}
-          </CardFooter>
-        </Card>
-        {error && <AlertDestructive error={error} />}
+          {error && <div className="mt-6"><AlertDestructive error={error} /></div>}
+
+          <div className="mt-8 pt-6 border-t border-slate-100 flex justify-end">
+            <Button
+              className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg h-11 px-6 gap-2"
+              onClick={handleSubmit}
+              disabled={submitting}
+            >
+              <Sparkles className="w-4 h-4" />
+              {submitting ? "Starting…" : "Start interview"}
+            </Button>
+          </div>
+        </main>
+
+        {/* Live summary */}
+        <aside className="lg:sticky lg:top-8 h-fit bg-white rounded-2xl border border-slate-200 p-6">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-400 mb-4">Session preview</p>
+          <dl className="space-y-3 text-sm">
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Candidate</dt>
+              <dd className="text-slate-900 text-right">{firstName || lastName ? `${firstName} ${lastName}`.trim() : "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Role</dt>
+              <dd className="text-slate-900 text-right">{position || "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Type</dt>
+              <dd className="text-slate-900 text-right capitalize">{jobType || "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-2 pt-3 border-t border-slate-100">
+              <dt className="text-slate-500">Company</dt>
+              <dd className="text-slate-900 text-right">{companyName || "—"}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-slate-500">Interviewer</dt>
+              <dd className="text-slate-900 text-right">{interviewer?.name?.split("(")[0] || "—"}</dd>
+            </div>
+          </dl>
+        </aside>
       </div>
-    </>
+    </div>
   );
 }
 
