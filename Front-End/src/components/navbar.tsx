@@ -16,7 +16,7 @@ import { useAppSelector } from "@/redux/store";
 import { User } from "@/redux/features/userSlice";
 import { useLogout, LogoutHook } from "@/hooks/useLogout";
 import { useNavigate } from "react-router-dom";
-import Waveform from "./Waveform";
+import logo from "@/assets/logo.png";
 
 export default function Navbar(): JSX.Element{
     const user: User | null = useAppSelector<User | null>(state=>state.user.user);
@@ -33,7 +33,11 @@ export default function Navbar(): JSX.Element{
         <div className="border-b border-[var(--mm-ink-line)] bg-[var(--mm-ink)]">
             <nav className='w-full flex flex-row justify-between items-center px-6 md:px-10 py-5'>
                 <Link to="/" className="flex flex-row items-center gap-2">
-                    <Waveform bars={10} className="text-[var(--mm-signal)] h-4" />
+                    <img
+                        src={logo}
+                        alt="CareerCoach Logo"
+                        className="h-10 w-10 object-contain"
+                        />
                     <p className="mm-font-display text-xl text-[var(--mm-paper)]">
                         CareerCoach
                     </p>

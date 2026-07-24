@@ -9,6 +9,7 @@ import { Speaker, FeedbackData } from "@/utils/types";
 import ChatToView from "@/components/ChatToView";
 import FeedbackCarousel from "@/components/FeedbackCarousel";
 import InterviewSidebar, { SidebarInterview } from "@/components/InterviewSidebar";
+import logo from "@/assets/logo.png";
 import {
     Plus,
     LogOut,
@@ -137,7 +138,13 @@ const Home = () => {
                             <PanelLeft className="w-4 h-4" />
                         </Button>
                         <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-indigo-600" />
+                            
+                            <img
+                            src={logo}
+                            alt="CareerCoach"
+                            className="w-7 h-7 object-contain"
+                            />
+
                             <span className="font-semibold tracking-tight text-slate-900">CareerCoach</span>
                         </div>
                     </div>
